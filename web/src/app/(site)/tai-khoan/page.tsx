@@ -155,6 +155,12 @@ export default async function AccountPage() {
                     {profile.provinceOrganization && <small className={styles.muted}>Thuộc {profile.provinceOrganization.name}</small>}
                   </dd>
                 </div>
+                {(profile.grassrootsUnits ?? []).length > 0 && (
+                  <div>
+                    <dt>Cấp cơ sở</dt>
+                    <dd>{profile.grassrootsUnits!.map((g) => g.name).join(", ")}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Đối tượng</dt>
                   <dd>{profile.subjectType ? SUBJECT_LABELS[profile.subjectType] : <span className={styles.missing}>Chưa khai</span>}</dd>

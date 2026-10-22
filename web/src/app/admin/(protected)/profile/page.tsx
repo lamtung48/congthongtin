@@ -100,6 +100,12 @@ export default async function AdminProfilePage() {
               <div>{profile.organization?.name ?? profile.organizationOther ?? "—"}</div>
               {profile.provinceOrganization && <div className="adminHint">Thuộc: {profile.provinceOrganization.name}</div>}
             </div>
+            {(profile.grassrootsUnits ?? []).length > 0 && (
+              <div className="adminField">
+                <span className="adminLabel">Cấp cơ sở</span>
+                <div>{profile.grassrootsUnits!.map((g) => g.name).join(", ")}</div>
+              </div>
+            )}
             <div className="adminField">
               <span className="adminLabel">Đối tượng</span>
               <div>{profile.subjectType ? SUBJECT_LABELS[profile.subjectType] : "—"}</div>

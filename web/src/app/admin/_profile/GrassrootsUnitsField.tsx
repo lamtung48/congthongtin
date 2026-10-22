@@ -23,7 +23,11 @@ export function GrassrootsUnitsField({ units, organizationId, value, onChange, u
   const ch = selected.find((u) => u.type === "CHI_HOI") ?? null;
   const others = selected.filter((u) => u.type === "CLUB" || u.type === "TEAM");
   const lchOptions = available.filter((u) => u.type === "LIEN_CHI_HOI");
-  const chOptions = available.filter((u) => u.type === "CHI_HOI");
+  // Lien chi hoi cap tren cua 1 chi hoi (neu co). Da chon lien chi hoi -> chi hien chi hoi thuoc no (va chi hoi truc thuoc truong); chua chon ->
+  // ghi kem ten lien chi hoi vi ten chi hoi hay trung giua cac khoa (vd "Chi hoi K46").
+  const lchOfUnit = (unit: Unit) => (unit.parentId && byId.get(unit.parentId)?.type === "LIEN_CHI_HOI" ? byId.get(unit.parentId)! : null);
+  const chOptions = available.filter((u) => u.type === "CHI_HOI" && (!lch || !lchOfUnit(u) || lchOfUnit(u)!.id === lch.id));
+  const chLabel = (unit: Unit) => (!lch && lchOfUnit(unit) ? `${unit.name} — ${lchOfUnit(unit)!.name}` : unit.name);
   const otherOptions = available.filter((u) => u.type === "CLUB" || u.type === "TEAM");
   const parentLchOf = (unit: Unit | null) => (unit?.parentId && byId.get(unit.parentId)?.type === "LIEN_CHI_HOI" ? byId.get(unit.parentId)! : null);
 
@@ -90,7 +94,7 @@ export function GrassrootsUnitsField({ units, organizationId, value, onChange, u
             <option value="">— Không chọn —</option>
             {chOptions.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {chLabel(u)}
               </option>
             ))}
           </select>
