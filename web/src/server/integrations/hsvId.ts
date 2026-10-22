@@ -229,15 +229,26 @@ export interface HsvProfile {
   locality: { id: string; name: string } | null;
   organization: { id: string; name: string; type: string | null; localityId: string | null } | null;
   organizationOther: string | null;
+  /** "Cap co so" (hsv-id 2026-10-22): lien chi hoi / chi hoi / CLB / doi / nhom thuoc Don vi (truong). hsv-id cu khong tra -> coi nhu rong. */
+  grassrootsUnits?: HsvGrassrootsUnit[];
   provinceOrganization: { id: string; name: string } | null;
   positions: Record<HsvPositionLevel, HsvProfilePositionSlot>;
   membership: { isMember: boolean; confirmedAt: string | null };
   completeness: HsvCompleteness;
 }
 
+export interface HsvGrassrootsUnit {
+  id: string;
+  name: string;
+  type: "LIEN_CHI_HOI" | "CHI_HOI" | "CLUB" | "TEAM" | null;
+  parentId: string | null;
+}
+
 export interface HsvProfileOptions {
   localities: { id: string; name: string }[];
   organizations: { id: string; name: string; localityId: string | null; type: string | null }[];
+  /** Don vi co so kem to tien trong so do (loc theo truong da chon: `ancestorIds.includes(organizationId)`). hsv-id cu khong tra -> rong. */
+  grassrootsUnits?: (HsvGrassrootsUnit & { localityId: string | null; ancestorIds: string[] })[];
   positions: Record<HsvPositionLevel, string[]>;
   genders: { value: "MALE" | "FEMALE" | "OTHER"; label: string }[];
   subjectTypes: { value: "STUDENT" | "STAFF"; label: string }[];
@@ -266,6 +277,8 @@ export interface HsvProfileChanges {
   localityId?: string | null;
   organizationId?: string | null;
   organizationOther?: string | null;
+  /** "Cap co so" (thay toan bo danh sach; [] = bo het; bo qua = khong doi). */
+  grassrootsOrganizationIds?: string[];
   positions?: Partial<Record<HsvPositionLevel, string | null>>;
 }
 
