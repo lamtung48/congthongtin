@@ -128,8 +128,8 @@ export function GrassrootsUnitsField({ units, organizationId, value, onChange, u
             </ul>
           )}
           {otherOptions.length > 0 ? (
-            <div style={{ display: "flex", gap: 8 }}>
-              <select id="grassroots-other" className={ui.select} value={pendingOther} onChange={(e) => setPendingOther(e.target.value)}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <select id="grassroots-other" className={ui.select} style={{ flex: "1 1 220px", minWidth: 0 }} value={pendingOther} onChange={(e) => setPendingOther(e.target.value)}>
                 <option value="">— Chọn CLB, đội, nhóm —</option>
                 {otherOptions.map((u) => (
                   <option key={u.id} value={u.id}>
