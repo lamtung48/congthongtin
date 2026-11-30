@@ -1,9 +1,12 @@
 import { activityMapRepository } from "@/server/repositories/activityMapRepository";
-import type { PlatformActivityItem } from "@/domain/activity";
+import { mapMedia } from "@/server/content/articleContentResolver";
+import type { ActivityMapLatestArticle, PlatformActivityItem } from "@/domain/activity";
 
 /** How many Hoạt động activities each province / association carries in the map payload (the detail card shows these). */
 const ACTIVITIES_PER_UNIT = 3;
-const ACTIVITIES_LATEST = 4;
+const ACTIVITIES_LATEST = 5;
+/** Nationwide "Tin cơ sở mới" on the homepage: one lead card + three rows. */
+const ARTICLES_LATEST = 4;
 
 type MapActivityRow = Awaited<ReturnType<typeof activityMapRepository.platformActivitiesForMap>>[number];
 
@@ -57,12 +60,13 @@ function groupBy(rows: MapActivityRow[], key: (a: MapActivityRow) => string | nu
 export const activityMapService = {
   async getActiveMapData() {
     const now = new Date();
-    const [provinces, overseas, articles, activities, overseasArticleCounts] = await Promise.all([
+    const [provinces, overseas, articles, activities, overseasArticleCounts, latestArticles] = await Promise.all([
       activityMapRepository.listProvinces(),
       activityMapRepository.listOverseasOrganizations(),
       activityMapRepository.publishedArticlesForProvinceMap(now),
       activityMapRepository.platformActivitiesForMap(),
       activityMapRepository.publishedArticleCountsForOverseas(now),
+      activityMapRepository.latestArticlesForMap(now, ARTICLES_LATEST),
     ]);
     // Hoạt động activities (mirrored by scripts/syncPlatformActivities.ts), newest start first.
     const activitiesByProvince = groupBy(activities, (a) => a.provinceId);
@@ -133,6 +137,19 @@ export const activityMapService = {
           };
         })
         .sort((a, b) => b.activity_count - a.activity_count || a.name.localeCompare(b.name, "vi")),
+      // Newest first by publish time, nationwide — not "the busiest provinces' latest".
+      articlesLatest: latestArticles.map(
+        (a): ActivityMapLatestArticle => ({
+          id: a.id,
+          slug: a.slug,
+          title: a.title,
+          excerpt: a.excerpt,
+          published_at: a.publishedAt!.toISOString(),
+          place: a.province?.name ?? a.organization?.province?.name ?? null,
+          organization_name: a.organization?.name ?? null,
+          media: a.coverMedia ? mapMedia(a.coverMedia) : null,
+        }),
+      ),
       platformActivitiesLatest: activities.slice(0, ACTIVITIES_LATEST).map((a) => toItem(a, true)),
       summary: {
         total_platform_activities: activities.length,

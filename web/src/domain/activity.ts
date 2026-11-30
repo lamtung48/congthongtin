@@ -1,4 +1,5 @@
 import type { ID, ISODateTime } from "./common";
+import type { MediaAsset } from "./media";
 
 /**
  * Reported activity numbers for one subject (a `Province` or an
@@ -63,6 +64,24 @@ export interface PlatformActivityItem {
   place: string | null;
 }
 
+/**
+ * A newly published article of a province / its units, for the homepage's
+ * nationwide "Tin cơ sở mới" list — enough to render a card and link to the
+ * article itself (`articleHref(slug)`).
+ */
+export interface ActivityMapLatestArticle {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string;
+  /** Province it is filed under (directly or through its unit). */
+  place: string | null;
+  organization_name: string | null;
+  /** Cover image; null when the article has none. */
+  media: MediaAsset | null;
+}
+
 export interface ActivityMapProvince {
   province_id: string;
   province_name: string;
@@ -106,7 +125,9 @@ export interface ActivityMapData {
     total_platform_activities?: number;
   };
   categories: ActivityMapCategory[];
-  /** Newest Hoạt động activities filed under a province / overseas association, nationwide (up to 4). */
+  /** Newest published articles of provinces / their units, nationwide, newest first (up to 4; absent in the static fixture). */
+  articles_latest?: ActivityMapLatestArticle[];
+  /** Newest Hoạt động activities filed under a province / overseas association, nationwide (up to 5). */
   platform_activities_latest?: PlatformActivityItem[];
   archipelagos: ActivityMapArchipelago[];
   provinces: ActivityMapProvince[];

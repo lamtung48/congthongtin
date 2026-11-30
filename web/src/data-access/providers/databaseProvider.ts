@@ -387,6 +387,7 @@ export class DatabaseProvider implements ContentProvider {
       updated_at: dbData.updatedAt,
       summary: { ...staticConfig.summary, ...dbData.summary, period: dbData.period ?? staticConfig.summary.period },
       provinces: dbData.provinces,
+      articles_latest: dbData.articlesLatest,
       platform_activities_latest: dbData.platformActivitiesLatest,
       overseas: { ...staticConfig.overseas, countries: dbData.overseas },
       reporting_period: { ...staticConfig.reporting_period, label: dbData.period ?? staticConfig.reporting_period.label },

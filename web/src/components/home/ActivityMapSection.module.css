@@ -187,24 +187,6 @@
 
 .unselectedCard { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--border-subtle); border-radius: 22px; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(10px); box-shadow: 0 24px 50px -40px rgba(6, 42, 77, 0.5); }
 .unselectedLabel { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
-.unselectedLink {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 11px 50px 11px 14px;
-  border-radius: 14px;
-  text-decoration: none;
-  background: var(--blue-50);
-  border: 1px solid transparent;
-  transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-entrance);
-}
-.unselectedLink:hover { text-decoration: none; background: #fff; border-color: var(--blue-200); transform: translateX(3px); }
-.unselectedPlace { display: inline-flex; align-self: flex-start; padding: 3px 9px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--blue-600); }
-.unselectedTitle { font-family: var(--font-editorial); font-size: 16px; line-height: 1.3; font-weight: var(--fw-medium); color: var(--text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.unselectedDate { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
-.unselectedGo { position: absolute; right: 14px; top: 50%; width: 30px; height: 30px; margin-top: -15px; display: grid; place-items: center; border-radius: 999px; background: #fff; color: var(--blue-600); box-shadow: var(--shadow-sm); transition: transform var(--dur-base) var(--ease-entrance), background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
-.unselectedLink:hover .unselectedGo { transform: rotate(-45deg); background: var(--blue-600); color: #fff; }
 .unselectedHint { font-family: var(--font-ui); font-size: 13px; line-height: 1.55; color: var(--text-muted); }
 
 /* "Sôi nổi nhất" leaderboard (≥ 2 provinces with data). */
@@ -312,7 +294,6 @@
 .detailCard .actMore { color: var(--blue-300); }
 .actItemCompact { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .actItemCompact .actThumb { width: 44px; height: 34px; }
-.unselectedCard .actBlock { border-top: 0; padding-top: 0; }
 
 @media (max-width: 720px) {
   .mapHint { display: none; }
