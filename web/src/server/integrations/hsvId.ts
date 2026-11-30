@@ -172,6 +172,19 @@ export async function hsvIdSsoLogin(input: { identifier: string; password: strin
   return { ok: false, error: "UNAVAILABLE", message: UNAVAILABLE_MESSAGE };
 }
 
+/**
+ * True only when identifier + password are the CORRECT credentials of a "tài khoản tập thể"
+ * (unit account: Tỉnh, Trường, Liên chi hội, CLB, Chi hội — `Organization.loginIdentifier` in hsv-id).
+ * Those accounts cannot sign in here (SSO is for personal accounts only); the personal sign-in calls
+ * this after a failed SSO login so it can point the user to Hoạt động instead of "wrong password".
+ * Anything but HTTP 200 (404 unknown, 401 wrong password, 423 locked, hsv-id down) → false, so it never
+ * reveals more than a correct password already proves.
+ */
+export async function hsvIdIsOrganizationLogin(identifier: string, password: string): Promise<boolean> {
+  const res = await call("/internal/organizations/verify-credentials", { method: "POST", body: JSON.stringify({ identifier, password }) });
+  return res?.status === 200;
+}
+
 export type SsoValidateResult =
   | { ok: true; user: HsvSsoUser; completeness: HsvCompleteness; expiresAt: string }
   | { ok: false; reason: "INVALID" | "BLOCKED" | "UNAVAILABLE" };

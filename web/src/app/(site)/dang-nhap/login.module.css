@@ -139,6 +139,7 @@
 }
 .reveal:hover { background: var(--surface-brand-soft); }
 .error { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--status-danger-soft); color: var(--red-700); font-size: 13.5px; line-height: 1.5; }
+.errorAction { display: inline-block; margin-top: 8px; font-weight: var(--fw-semibold); color: var(--text-brand); }
 .submit {
   height: 50px;
   margin-top: 4px;
@@ -159,6 +160,7 @@
 
 .formFoot { padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
 .formFoot a { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--fw-semibold); }
+.footNote { margin-top: 8px; }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }

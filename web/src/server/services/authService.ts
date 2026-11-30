@@ -4,7 +4,7 @@ import { createSession, destroySession, getSession } from "@/server/auth/session
 import { matchLocalUser, type LocalUserRow } from "@/server/auth/identityLink";
 import { verifyPassword } from "@/server/auth/password";
 import { checkLoginRateLimit, clearLoginRateLimit, recordFailedLogin } from "@/server/auth/rateLimit";
-import { hsvIdCreateUser, hsvIdLink, hsvIdSsoLogin, hsvIdSsoLogout, hsvIdVerifyAndGetUser } from "@/server/integrations/hsvId";
+import { hsvIdCreateUser, hsvIdLink, hsvIdIsOrganizationLogin, hsvIdSsoLogin, hsvIdSsoLogout, hsvIdVerifyAndGetUser } from "@/server/integrations/hsvId";
 
 /**
  * Brief section 4: the one error message every failure path returns —
@@ -18,6 +18,9 @@ import { hsvIdCreateUser, hsvIdLink, hsvIdSsoLogin, hsvIdSsoLogout, hsvIdVerifyA
  */
 const GENERIC_LOGIN_ERROR = "Thông tin đăng nhập không chính xác.";
 const RATE_LIMITED_ERROR = "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.";
+/** Unit accounts (tài khoản tập thể) live in hsv-id apart from personal accounts and sign in only at Hoạt động. */
+export const ORGANIZATION_ACCOUNT_ERROR =
+  "Đây là tài khoản đơn vị (tài khoản tập thể). Cổng thông tin chỉ đăng nhập bằng tài khoản cá nhân — tài khoản đơn vị đăng nhập tại nền tảng Hoạt động.";
 const UNAVAILABLE_ERROR = "Hệ thống định danh đang gián đoạn, vui lòng thử lại sau ít phút.";
 /**
  * A real HSV-ID account (the password was right) that no Admin has granted a
@@ -29,7 +32,7 @@ const UNAVAILABLE_ERROR = "Hệ thống định danh đang gián đoạn, vui l�
 const NO_EDITOR_ACCESS_ERROR =
   "Tài khoản HSV-ID của bạn chưa được cấp quyền Ban biên tập. Liên hệ Admin của Cổng để được phân quyền, hoặc dùng tab “Tài khoản cá nhân”.";
 
-export type LoginResult = { ok: true } | { ok: false; error: string };
+export type LoginResult = { ok: true } | { ok: false; error: string; organizationAccount?: true };
 
 /**
  * Accounts that predate SSO and were never synced to `hsv-id` only have a
@@ -137,6 +140,12 @@ export const authService = {
     if (!sso.ok) {
       if (sso.error === "RATE_LIMITED") return { ok: false, error: RATE_LIMITED_ERROR };
       if (sso.error === "UNAVAILABLE") return { ok: false, error: UNAVAILABLE_ERROR };
+      // Correct credentials of a unit account (Tỉnh/Trường/LCH/CLB/Chi hội): say so and point to Hoạt động
+      // instead of "wrong password" (only on a correct password — see hsvIdIsOrganizationLogin).
+      if (sso.error === "INVALID_CREDENTIALS" && (await hsvIdIsOrganizationLogin(identifier.trim(), password))) {
+        clearLoginRateLimit(rateLimitKey);
+        return { ok: false, error: ORGANIZATION_ACCOUNT_ERROR, organizationAccount: true };
+      }
       recordFailedLogin(rateLimitKey);
       return { ok: false, error: GENERIC_LOGIN_ERROR };
     }

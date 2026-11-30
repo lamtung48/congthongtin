@@ -42,6 +42,8 @@ const hsv = {
   lookup: async (_identifier: string): Promise<any> => ({ ok: false, reason: "NOT_FOUND" }),
   getUser: async (_id: string): Promise<any> => ({ ok: false, reason: "NOT_FOUND" }),
   profile: async (_id: string): Promise<any> => null,
+  // personalLogin: are these the correct credentials of a unit account (tài khoản tập thể)?
+  isOrgLogin: async (_identifier: string, _password: string): Promise<boolean> => false,
 };
 
 mock.module("next/headers", {
@@ -96,6 +98,10 @@ mock.module("@/server/integrations/hsvId", {
     hsvIdLookupByIdentifier: (i: string) => hsv.lookup(i),
     hsvIdGetUser: (id: string) => hsv.getUser(id),
     hsvIdGetProfile: (id: string) => hsv.profile(id),
+    hsvIdIsOrganizationLogin: (a: string, b: string) => {
+      hsv.calls.push("orgCheck");
+      return hsv.isOrgLogin(a, b);
+    },
   },
 });
 mock.module("@/server/repositories/userRepository", {
@@ -138,7 +144,7 @@ mock.module("@/server/repositories/auditLogRepository", {
 });
 
 const { getSession, requireSession, SSO_COOKIE, destroySession } = await import("@/server/auth/session");
-const { authService } = await import("@/server/services/authService");
+const { authService, ORGANIZATION_ACCOUNT_ERROR } = await import("@/server/services/authService");
 const { userService, GrantRoleError } = await import("@/server/services/userService");
 
 // ---- fixtures ----------------------------------------------------------------------------------------------------------------------
@@ -178,6 +184,7 @@ beforeEach(() => {
   hsv.lookup = async () => ({ ok: false, reason: "NOT_FOUND" });
   hsv.getUser = async () => ({ ok: false, reason: "NOT_FOUND" });
   hsv.profile = async () => null;
+  hsv.isOrgLogin = async () => false;
   // The 30 s validation cache lives on globalThis: reset it so cases don't leak into each other.
   (globalThis as any).__cmsSsoValidationCache?.clear();
 });
@@ -308,6 +315,32 @@ describe("authService.personalLogin", () => {
     hsv.login = async () => ({ ok: false, error: "BLOCKED", message: "" });
     assert.deepEqual(await personalLogin("an@example.vn", "pw"), { ok: false, error: GENERIC });
     assert.equal(cookieJar.has(SSO_COOKIE), false);
+  });
+
+  test("correct credentials of a unit account: says it is a unit account (points to Hoạt động), no cookie", async () => {
+    let checked: [string, string] | null = null;
+    hsv.isOrgLogin = async (a, b) => ((checked = [a, b]), true);
+    const result = await personalLogin("  truong-a@example.vn ", "pw");
+    assert.deepEqual(result, { ok: false, error: ORGANIZATION_ACCOUNT_ERROR, organizationAccount: true });
+    assert.deepEqual(checked, ["truong-a@example.vn", "pw"]);
+    assert.equal(cookieJar.has(SSO_COOKIE), false);
+  });
+
+  test("not a unit account (or wrong unit password): the generic error", async () => {
+    hsv.isOrgLogin = async () => false;
+    assert.deepEqual(await personalLogin("an@example.vn", "bad"), { ok: false, error: GENERIC });
+  });
+
+  test("blocked / rate limited / hsv-id down: never asks about unit accounts", async () => {
+    for (const error of ["BLOCKED", "RATE_LIMITED", "UNAVAILABLE"]) {
+      hsv.calls.length = 0;
+      hsv.login = async () => ({ ok: false, error, message: "" });
+      hsv.isOrgLogin = async () => true;
+      const result = await personalLogin("an@example.vn", "pw");
+      assert.equal(result.ok, false);
+      assert.equal((result as { organizationAccount?: true }).organizationAccount, undefined);
+      assert.equal(hsv.calls.includes("orgCheck"), false, error);
+    }
   });
 
   test("hsv-id down: says so, no cookie", async () => {

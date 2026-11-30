@@ -43,9 +43,14 @@ export function PersonalLoginForm({ next }: { next: string }) {
       </div>
       <PasswordField disabled={pending} />
       {state?.error && (
-        <p className={styles.error} role="alert">
-          {state.error}
-        </p>
+        <div className={styles.error} role="alert">
+          <p>{state.error}</p>
+          {state.organizationLoginUrl && (
+            <a href={state.organizationLoginUrl} className={styles.errorAction}>
+              Đăng nhập tài khoản đơn vị tại Hoạt động →
+            </a>
+          )}
+        </div>
       )}
       <button type="submit" className={styles.submit} disabled={pending}>
         {pending ? "Đang đăng nhập…" : "Đăng nhập"}
