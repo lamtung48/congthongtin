@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HsvPositionLevel, HsvProfile, HsvProfileOptions } from "@/server/integrations/hsvId";
 import { saveProfileAction } from "./profileActions";
+import { GrassrootsUnitsField, unitsUnder } from "./GrassrootsUnitsField";
 
 const OTHER_VALUE = "__OTHER__";
 
@@ -59,6 +60,20 @@ export function ProfileForm({ profile, options, next, ui = ADMIN_UI }: { profile
   const [organizationChoice, setOrganizationChoice] = useState<string>(profile.organization?.id ?? (profile.organizationOther ? OTHER_VALUE : ""));
   const [organizationOther, setOrganizationOther] = useState(profile.organizationOther ?? "");
   const [subjectType, setSubjectType] = useState<string>(profile.subjectType ?? "STUDENT");
+  // "Cấp cơ sở" (liên chi hội / chi hội / CLB / đội / nhóm): optional, only when the chosen unit is a school.
+  const grassrootsOptions = options.grassrootsUnits ?? [];
+  const [grassrootsIds, setGrassrootsIds] = useState<string[]>((profile.grassrootsUnits ?? []).map((u) => u.id));
+  const isSchool = (id: string) => options.organizations.find((o) => o.id === id)?.type === "SCHOOL";
+
+  // Changing the unit (or the locality, which clears it) drops chosen grassroots units outside the new school — ask first. false = cancelled.
+  function confirmDropGrassroots(nextOrganizationId: string): boolean {
+    const stay = new Set(isSchool(nextOrganizationId) ? unitsUnder(grassrootsOptions, nextOrganizationId).map((u) => u.id) : []);
+    const dropped = grassrootsOptions.filter((u) => grassrootsIds.includes(u.id) && !stay.has(u.id));
+    if (dropped.length === 0) return true;
+    if (!confirm(`Đổi đơn vị sẽ bỏ các đơn vị cơ sở không thuộc đơn vị mới: ${dropped.map((u) => u.name).join(", ")}. Tiếp tục?`)) return false;
+    setGrassrootsIds((ids) => ids.filter((id) => stay.has(id)));
+    return true;
+  }
 
   const initialPositions = useMemo(
     () =>
@@ -102,6 +117,8 @@ export function ProfileForm({ profile, options, next, ui = ADMIN_UI }: { profile
         localityId,
         organizationId: organizationChoice !== OTHER_VALUE ? organizationChoice : undefined,
         organizationOther: organizationChoice === OTHER_VALUE ? organizationOther.trim() : undefined,
+        // Older hsv-id (no "Cấp cơ sở") rejects unknown fields -> only send when the catalog has grassrootsUnits.
+        grassrootsOrganizationIds: options.grassrootsUnits ? grassrootsIds : undefined,
         subjectType,
         positions: Object.keys(changedPositions).length > 0 ? changedPositions : undefined,
       });
@@ -189,6 +206,7 @@ export function ProfileForm({ profile, options, next, ui = ADMIN_UI }: { profile
           required
           value={localityId}
           onChange={(e) => {
+            if (!confirmDropGrassroots("")) return;
             setLocalityId(e.target.value);
             setOrganizationChoice("");
           }}
@@ -207,7 +225,12 @@ export function ProfileForm({ profile, options, next, ui = ADMIN_UI }: { profile
           <label className={ui.label} htmlFor="organization">
             Đơn vị
           </label>
-          <select id="organization" className={ui.select} required value={organizationChoice} onChange={(e) => setOrganizationChoice(e.target.value)}>
+          <select id="organization" className={ui.select} required value={organizationChoice}
+            onChange={(e) => {
+              if (!confirmDropGrassroots(e.target.value)) return;
+              setOrganizationChoice(e.target.value);
+            }}
+          >
             <option value="">— Chọn đơn vị —</option>
             {organizationsInLocality.map((o) => (
               <option key={o.id} value={o.id}>
@@ -220,6 +243,10 @@ export function ProfileForm({ profile, options, next, ui = ADMIN_UI }: { profile
             <input className={ui.input} style={{ marginTop: 8 }} placeholder="Nhập tên đơn vị" required value={organizationOther} onChange={(e) => setOrganizationOther(e.target.value)} />
           )}
         </div>
+      )}
+
+      {organizationChoice && isSchool(organizationChoice) && (
+        <GrassrootsUnitsField units={grassrootsOptions} organizationId={organizationChoice} value={grassrootsIds} onChange={setGrassrootsIds} ui={ui} />
       )}
 
       <div className={ui.field}>

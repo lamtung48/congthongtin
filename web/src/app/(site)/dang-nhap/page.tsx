@@ -9,6 +9,7 @@ import { getPerson, safeNextPath } from "@/server/auth/person";
 import { buildHoatdongAuthUrl, cameFromHoatdong, shouldRedirectToHoatdong } from "@/lib/hoatdongAuth";
 import { SITE_URL } from "@/lib/siteConfig";
 import { IconActivity, IconExternal, IconPen, IconShield, IconTraining, IconUser } from "@/components/icons";
+import { HOAT_DONG_ORG_LOGIN_URL } from "@/lib/siteChrome";
 
 export const metadata: Metadata = { title: "Đăng nhập", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -141,14 +142,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 Đăng nhập bằng tài khoản HSV-ID đã được Admin của Cổng cấp quyền. Chưa được cấp quyền: liên hệ Admin, hoặc dùng tab “Tài khoản cá nhân”.
               </p>
             ) : (
-              <p>
-                Chưa có tài khoản?{" "}
-                <a href={buildHoatdongAuthUrl("register", { siteUrl: SITE_URL, nextPath: next === "/" ? "/tai-khoan" : next })}>
-                  Đăng ký tại nền tảng Hoạt động <IconExternal size={12} />
-                </a>
-                {" · "}
-                <a href={buildHoatdongAuthUrl("forgot", { siteUrl: SITE_URL, nextPath: next === "/" ? "/tai-khoan" : next })}>Quên mật khẩu?</a>
-              </p>
+              <>
+                <p>
+                  Chưa có tài khoản?{" "}
+                  <a href={buildHoatdongAuthUrl("register", { siteUrl: SITE_URL, nextPath: next === "/" ? "/tai-khoan" : next })}>
+                    Đăng ký tại nền tảng Hoạt động <IconExternal size={12} />
+                  </a>
+                  {" · "}
+                  <a href={buildHoatdongAuthUrl("forgot", { siteUrl: SITE_URL, nextPath: next === "/" ? "/tai-khoan" : next })}>Quên mật khẩu?</a>
+                </p>
+                <p className={styles.footNote}>
+                  Tài khoản đơn vị (Tỉnh, Trường, Liên chi hội, CLB, Chi hội) không đăng nhập ở đây —{" "}
+                  <a href={HOAT_DONG_ORG_LOGIN_URL}>
+                    đăng nhập tại nền tảng Hoạt động <IconExternal size={12} />
+                  </a>
+                </p>
+              </>
             )}
           </div>
         </section>

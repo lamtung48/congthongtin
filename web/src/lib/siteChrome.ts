@@ -20,6 +20,8 @@ import { categoryHref } from "@/lib/routes";
 export const HOI_NGHI_URL = "https://hoinghi.hoisinhvien.com.vn";
 export const DAO_TAO_URL = "https://daotao.hoisinhvien.com.vn";
 export const HOAT_DONG_URL = "https://hoatdong.hoisinhvien.com.vn";
+/** Hoạt động's sign-in opened on the "Tài khoản đơn vị" form — unit accounts (Tỉnh, Trường, LCH, CLB, Chi hội) sign in only there. */
+export const HOAT_DONG_ORG_LOGIN_URL = `${HOAT_DONG_URL}/login?type=org`;
 
 /**
  * The three ecosystem platforms the header keeps as small quick-access

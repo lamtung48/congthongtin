@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { authService } from "@/server/services/authService";
 import { safeNextPath } from "@/server/auth/person";
+import { HOAT_DONG_ORG_LOGIN_URL } from "@/lib/siteChrome";
 
 /**
  * Personal sign-in ("Tài khoản cá nhân" tab of `/dang-nhap`). Opens the
@@ -19,6 +20,8 @@ const PersonalLoginSchema = z.object({
 
 export interface PersonalLoginState {
   error?: string;
+  /** Set when the credentials belong to a unit account: the form shows a button to Hoạt động's unit sign-in. */
+  organizationLoginUrl?: string;
 }
 
 export async function personalLoginAction(_prev: PersonalLoginState | undefined, formData: FormData): Promise<PersonalLoginState> {
@@ -34,7 +37,7 @@ export async function personalLoginAction(_prev: PersonalLoginState | undefined,
   const requestHeaders = await headers();
   const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const result = await authService.personalLogin(parsed.data.identifier, parsed.data.password, ip, requestHeaders.get("user-agent"));
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) return result.organizationAccount ? { error: result.error, organizationLoginUrl: HOAT_DONG_ORG_LOGIN_URL } : { error: result.error };
 
   redirect(safeNextPath(parsed.data.next, "/"));
 }

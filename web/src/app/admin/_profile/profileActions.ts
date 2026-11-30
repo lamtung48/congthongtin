@@ -23,6 +23,8 @@ const inputSchema = z
     organizationId: z.string().optional(),
     organizationOther: z.preprocess((v) => (typeof v === "string" ? v.trim() : v), z.string().min(1).optional()),
     subjectType: z.enum(["STUDENT", "STAFF"], { message: "Vui lòng chọn đối tượng." }),
+    // "Cap co so" (optional): [] clears, omitted keeps. hsv-id checks it belongs to the chosen school (max 1 lien chi hoi / 1 chi hoi).
+    grassrootsOrganizationIds: z.array(z.string().min(1)).max(30).optional(),
     positions: z.object({ TRUNG_UONG: positionSchema, TINH: positionSchema, TRUONG: positionSchema }).optional(),
   })
   .refine((data) => !!data.organizationId || !!data.organizationOther, { message: "Vui lòng chọn đơn vị hoặc nhập tên đơn vị.", path: ["organizationId"] });
@@ -47,6 +49,7 @@ export async function saveProfileAction(input: unknown): Promise<SaveProfileResu
     localityId: body.localityId,
     organizationId: body.organizationId ?? null,
     organizationOther: body.organizationId ? null : (body.organizationOther ?? null),
+    grassrootsOrganizationIds: body.grassrootsOrganizationIds,
     positions: body.positions,
   });
   invalidateSsoCache(token); // the next read (layout gate, profile page) must see the fresh profile + completeness
