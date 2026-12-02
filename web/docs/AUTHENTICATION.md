@@ -45,6 +45,7 @@ Một trang `/dang-nhap`, hai tab là hai đường dẫn thật (chạy cả kh
   kia đang dùng, nên đăng nhập một nơi là vào được nơi khác, đăng xuất một nơi là ra khỏi mọi nơi. Hội nghị chưa nối SSO.
   Cookie `hsv_sso` cũ chỉ-cho-host (trước khi đặt biến) vẫn có thể còn trong trình duyệt: Next lấy giá trị **cuối** khi
   trùng tên, trình duyệt gửi cookie mới tạo sau → cookie tên miền cha thắng; cookie cũ bị hsv-id từ chối và tự hết hạn.
+- **Tên miền phụ `vsds.vn`**: cùng một ứng dụng, phục vụ thêm tại `vsds.vn` (Caddy reverse-proxy). Trình duyệt không nhận cookie `domain=.hoisinhvien.com.vn` khi đang ở `vsds.vn`, nên ở đó `session.ts` đặt cookie `hsv_sso` chỉ-cho-host: đăng nhập tại `vsds.vn` dùng được trên `vsds.vn` nhưng KHÔNG dùng chung với Hoạt động/Đào tạo (và ngược lại). Canonical/OG vẫn là `hoisinhvien.com.vn`.
 - **Tài khoản cá nhân** (`/tai-khoan`, `/tai-khoan/sua`, cùng trong khung `(site)`): Thẻ Hội viên, hồ sơ dùng chung,
   nền tảng dùng chung tài khoản, lối vào trang quản trị nếu có quyền. Bấm tên trên header mở `AccountPanel` (thẻ + sửa
   thông tin + vào thẳng Hoạt động/Đào tạo + đăng xuất). `/api/session` trả `{user:{displayName, editorRole}}` cho mọi
