@@ -5,6 +5,7 @@ import styles from "./ActivityMapSection.module.css";
 import { VietnamMapSvg } from "./activity-map/VietnamMapSvg";
 import { useActivityMapData } from "./activity-map/useActivityMapData";
 import { provinceValue, provinceValueLabel } from "./activity-map/provinceValue";
+import { LocalPulse, toPulseNews, type PulseNewsItem } from "./activity-map/LocalPulse";
 import { useViewport } from "@/lib/hooks/useViewport";
 import { useModalDialog } from "@/lib/hooks/useModalDialog";
 import { IconActivity, IconArrowRight, IconChevronDown, IconClose, IconExternal, IconGlobe, IconPen, IconSearch } from "@/components/icons";
@@ -185,11 +186,25 @@ export function ActivityMapSection() {
     return vb - va;
   }
 
-  const mapLatest = withData
-    .slice()
-    .sort(byValue)
-    .filter((p) => p.latest_article)
-    .slice(0, 3);
+  // "Tin cơ sở mới": the nationwide newest-first list when the API carries
+  // it; otherwise (static fixture) each province's latest, newest first,
+  // linking to its locality page.
+  const pulseNews: PulseNewsItem[] = data?.articles_latest
+    ? data.articles_latest.map(toPulseNews)
+    : provinces
+        .filter((p) => p.latest_article)
+        .sort((a, b) => b.latest_article!.published_at.localeCompare(a.latest_article!.published_at))
+        .slice(0, 4)
+        .map((p) => ({
+          key: p.slug,
+          href: localityHref(p.slug),
+          title: p.latest_article!.title,
+          excerpt: null,
+          publishedAt: p.latest_article!.published_at,
+          place: p.province_name,
+          organizationName: null,
+          media: null,
+        }));
   // "Sôi nổi nhất" — only meaningful once there is someone to compare with.
   const leaders = withData.length >= 2 ? withData.slice().sort(byValue).slice(0, 3) : [];
   const leaderMax = Math.max(1, ...leaders.map((p) => provinceValue(p) ?? 0));
@@ -424,31 +439,14 @@ export function ActivityMapSection() {
                       </ol>
                     </div>
                   )}
-                  <span className={styles.unselectedLabel}>Tin mới nhất từ các địa phương</span>
-                  {mapLatest.map((p) => (
-                    <a key={p.slug} href={localityHref(p.slug)} className={styles.unselectedLink}>
-                      <span className={styles.unselectedPlace}>{p.province_name}</span>
-                      <span className={styles.unselectedTitle}>{p.latest_article?.title}</span>
-                      <span className={styles.unselectedDate}>{p.latest_article ? vnDate(p.latest_article.published_at) : ""}</span>
-                      <span className={styles.unselectedGo} aria-hidden>
-                        <IconArrowRight size={14} />
-                      </span>
-                    </a>
-                  ))}
-                  {latestActivities.length > 0 && (
-                    <div className={styles.actBlock}>
-                      <span className={styles.unselectedLabel}>Hoạt động mới trên nền tảng Hoạt động</span>
-                      {latestActivities.map((a) => (
-                        <ActivityItem key={a.id} a={a} />
-                      ))}
-                    </div>
-                  )}
                   <span className={styles.unselectedHint}>Chọn một tỉnh, thành hoặc Hội ở nước ngoài trên bản đồ để xem tin bài và hoạt động của đơn vị đó.</span>
                 </div>
               )
             )}
           </aside>
         </div>
+
+        {state === "loaded" && <LocalPulse news={pulseNews} activities={latestActivities} />}
 
         <div className={styles.listSection}>
           <button type="button" onClick={() => setListOpen((v) => !v)} aria-expanded={listOpen} className={styles.listToggle}>

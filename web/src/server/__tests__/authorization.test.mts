@@ -129,6 +129,8 @@ mock.module("@/server/integrations/youtube", {
       return { videoId };
     },
     getVideoStatus: async (videoId: string) => MOCK_VIDEO_STATUS[videoId] ?? null,
+    // The no-OAuth lookup `linkExistingVideo`/`refreshStatus` use; same fake table.
+    getPublicVideoInfo: async (videoId: string) => MOCK_VIDEO_STATUS[videoId] ?? null,
     updateVideoMetadata: async (videoId: string, changes: { title?: string; description?: string; privacyStatus?: "public" | "unlisted" | "private" }) => {
       const existing = MOCK_VIDEO_STATUS[videoId];
       if (!existing) return;
@@ -378,7 +380,9 @@ after(async () => {
   // Gallery (cascades its GalleryItem rows) and Video both hold a *required*
   // FK to MediaAsset — deleted before the assets themselves, same reasoning.
   await prisma.gallery.deleteMany({ where: { id: { in: testGalleryIds } } });
-  await prisma.video.deleteMany({ where: { id: { in: testVideoIds } } });
+  // By `mediaId` as well: `youtubeService` creates the `Video` row for a
+  // linked/imported/uploaded asset itself, so those ids never reach `testVideoIds`.
+  await prisma.video.deleteMany({ where: { OR: [{ id: { in: testVideoIds } }, { mediaId: { in: testMediaIds } }] } });
   await prisma.mediaAsset.deleteMany({ where: { id: { in: testMediaIds } } });
   await prisma.platform.deleteMany({ where: { id: { in: testPlatformIds } } });
   // `ExternalItem.sourceId` cascades on `Source` delete (covers everything
@@ -1542,7 +1546,7 @@ describe("Social/External Content Collector — Social Inbox (nhiệm vụ colle
     assert.equal(convertedBySelf!.createdById, contributorA.id);
   });
 
-  test("convertToArticle(): từ chối item đã CONVERTED hoặc IGNORED; ghi CONVERT_EXTERNAL; item chuyển sang CONVERTED kèm articleId", async () => {
+  test("convertToArticle(): từ chối item đã CONVERTED, vẫn cho chuyển item IGNORED; ghi CONVERT_EXTERNAL; item chuyển sang CONVERTED kèm articleId", async () => {
     const item = await makeExternalItem({ contentText: "Nội dung sẽ được chuyển thành bài viết thật" });
     const article = await socialInboxService.convertToArticle(admin, item, { categoryId });
     testArticleIds.push(article!.id);
@@ -1554,8 +1558,14 @@ describe("Social/External Content Collector — Social Inbox (nhiệm vụ colle
 
     await assert.rejects(() => socialInboxService.convertToArticle(admin, reloadedItem!, { categoryId }), "không thể chuyển lại một item đã CONVERTED");
 
+    // IGNORED is deliberately not a stop (see `convertToArticle`): "bỏ qua" is
+    // a triage decision an editor may reverse, and the result is only a DRAFT.
     const ignoredItem = await socialInboxService.ignore(admin, await makeExternalItem());
-    await assert.rejects(() => socialInboxService.convertToArticle(admin, ignoredItem, { categoryId }), "không thể chuyển một item đã bị bỏ qua");
+    const fromIgnored = await socialInboxService.convertToArticle(admin, ignoredItem, { categoryId });
+    testArticleIds.push(fromIgnored!.id);
+    allArticleIdsEverCreated.push(fromIgnored!.id);
+    assert.equal(fromIgnored!.status, "DRAFT");
+    assert.equal((await externalItemRepository.findById(ignoredItem.id))?.status, "CONVERTED");
 
     const logs = await prisma.auditLog.findMany({ where: { entityType: "ExternalItem", entityId: item.id, action: "CONVERT_EXTERNAL" } });
     assert.equal(logs.length, 1);

@@ -96,6 +96,33 @@ export const activityMapRepository = {
   },
 
   /**
+   * The newest few of those same articles nationwide, with what a card
+   * needs (cover, excerpt, unit, province) — the homepage's "Tin cơ sở mới".
+   * A separate small query so the whole-map one above stays title-only.
+   */
+  latestArticlesForMap(now: Date, take: number) {
+    return prisma.article.findMany({
+      where: {
+        status: "PUBLISHED",
+        publishedAt: { not: null, lte: now },
+        OR: [{ provinceId: { not: null } }, { organization: { provinceId: { not: null } } }],
+      },
+      orderBy: { publishedAt: "desc" },
+      take,
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        excerpt: true,
+        publishedAt: true,
+        coverMedia: true,
+        province: { select: { name: true } },
+        organization: { select: { name: true, province: { select: { name: true } } } },
+      },
+    });
+  },
+
+  /**
    * `@@unique([provinceId, categoryId, period])` cannot be trusted to block
    * duplicate *aggregate* rows on its own: Postgres treats every NULL in a
    * unique index as distinct from every other NULL, so two aggregate rows
