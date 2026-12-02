@@ -73,6 +73,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # `LayoutProps` / `PageProps` are global types Next generates into
+      # `.next/types` (and the git-ignored `next-env.d.ts`); a fresh checkout
+      # has neither, so generate them before `tsc` runs.
+      - name: Generate route types
+        run: npx next typegen
+
       - name: Type check
         run: npx tsc --noEmit
 

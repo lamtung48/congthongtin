@@ -27,6 +27,7 @@ export function hsvIdConfigured(): boolean {
   return Boolean(HSV_ID_URL && HSV_ID_INTERNAL_KEY);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON from hsv-id; each caller picks out the fields it needs
 async function call(path: string, init: RequestInit): Promise<{ status: number; body: any } | null> {
   if (!hsvIdConfigured()) return null;
   try {
