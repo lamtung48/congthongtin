@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hsvIdSsoLogoutAll, hsvIdSsoValidate, type HsvCompleteness, type HsvSsoUser } from "@/server/integrations/hsvId";
 import { matchLocalUser } from "@/server/auth/identityLink";
@@ -23,6 +23,11 @@ import type { AdminRole, UserStatus } from "@/generated/prisma/client";
  * SSO_COOKIE_DOMAIN (optional): ".hoisinhvien.com.vn" in production makes
  * platforms on the same parent domain share the cookie (sign in once, in
  * everywhere). Unset = host-only cookie (safe for staging/dev).
+ *
+ * The site is also served on extra domains outside that parent (vsds.vn —
+ * docs/AUTHENTICATION.md). A browser refuses a cookie whose `domain` doesn't
+ * cover the host it is on, so there the cookie is set host-only: signing in
+ * on vsds.vn works on vsds.vn, it just isn't shared with the other platforms.
  */
 
 export const SSO_COOKIE = "hsv_sso";
@@ -36,8 +41,13 @@ type Validated = { user: HsvSsoUser; completeness: HsvCompleteness };
 const globalForSso = globalThis as unknown as { __cmsSsoValidationCache?: Map<string, { at: number; value: Validated }> };
 const validationCache = (globalForSso.__cmsSsoValidationCache ??= new Map<string, { at: number; value: Validated }>());
 
-function cookieDomain(): string | undefined {
-  return process.env.SSO_COOKIE_DOMAIN || undefined;
+async function cookieDomain(): Promise<string | undefined> {
+  const domain = process.env.SSO_COOKIE_DOMAIN;
+  if (!domain) return undefined;
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim().replace(/:\d+$/, "").toLowerCase();
+  const bare = domain.replace(/^\./, "").toLowerCase();
+  return host === bare || host.endsWith(`.${bare}`) ? domain : undefined;
 }
 
 function cacheSet(token: string, value: Validated) {
@@ -66,13 +76,14 @@ export interface SessionUser {
 /** Sets the SSO cookie after `hsv-id` accepted the credentials (`authService.login`) — no authentication happens here. */
 export async function createSession(token: string, expiresAt: Date): Promise<void> {
   const store = await cookies();
+  const domain = await cookieDomain();
   store.set(SSO_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
-    ...(cookieDomain() ? { domain: cookieDomain() } : {}),
+    ...(domain ? { domain } : {}),
   });
   store.delete(LEGACY_COOKIE);
 }
@@ -140,7 +151,8 @@ export async function destroySession(): Promise<void> {
     validationCache.delete(token);
     await hsvIdSsoLogoutAll({ token }).catch((err) => console.error("[hsv-id] đăng xuất SSO thất bại:", err));
   }
-  store.set(SSO_COOKIE, "", { path: "/", maxAge: 0, ...(cookieDomain() ? { domain: cookieDomain() } : {}) });
+  const domain = await cookieDomain();
+  store.set(SSO_COOKIE, "", { path: "/", maxAge: 0, ...(domain ? { domain } : {}) });
   store.delete(LEGACY_COOKIE);
 }
 
